@@ -97,7 +97,13 @@ class SoulSessionService(
         }
         val nowApplied = linkedSetOf<PotionEffectType>()
         for ((type, level) in definition.potionEffects) {
-            player.addPotionEffect(PotionEffect(type, 50, level - 1, true, false, false), true)
+            val amplifier = level - 1
+            val current = player.getPotionEffect(type)
+            // Не затираем более сильный эффект игрока (зелье, маяк): иначе душа понижала бы его каждую секунду.
+            if (current != null && !current.isAmbient &&
+                (current.amplifier > amplifier || (current.amplifier == amplifier && current.duration > 50))
+            ) continue
+            player.addPotionEffect(PotionEffect(type, 50, amplifier, true, false, false), true)
             nowApplied += type
         }
         appliedEffects[player.uniqueId] = nowApplied
